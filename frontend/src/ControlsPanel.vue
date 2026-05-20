@@ -2,9 +2,11 @@
 </script>
 
 <template>
-  <div>This is panel!</div>
+  <div>Controls</div>
 </template>
 
 <style scoped>
-
+div {
+  color: white;
+}
 </style>
