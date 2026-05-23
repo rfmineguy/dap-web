@@ -92,6 +92,26 @@ func (s *DapServer) StartDap() error  {
 	return nil
 }
 
+func (s *DapServer) SendWhenReady(builder func(int) dap.Message, ready func(*SessionState) bool) {
+	go func() {
+		for !ready(&s.sessionState) {
+			time.Sleep(time.Second * 1)
+		}
+
+		msg := builder(s.seq)
+		if err := godap.WriteProtocolMessage(s.stdin, msg); err != nil {
+			fmt.Printf("Failed to write message: %v", err)
+			return
+		}
+		s.mu.Lock()
+		s.pending[msg.GetSeq()] = msg
+		s.mu.Unlock()
+		if s_, err := json.MarshalIndent(msg, "", " "); err == nil {
+			log.Printf("New pending request: %s", s_)
+		}
+	}()
+}
+
 func (server *DapServer) readLoop(stdout io.Reader) {
 	reader := bufio.NewReader(stdout)
 
