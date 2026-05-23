@@ -18,6 +18,14 @@ import (
 	godap "github.com/google/go-dap"
 )
 
+type SessionState struct {
+	Initialized bool
+	BreakpointsSet bool
+	Configured bool
+	Running bool
+	Paused bool
+}
+
 type DapServer struct {
 	serveMux http.ServeMux
 	cmd *exec.Cmd
@@ -28,6 +36,7 @@ type DapServer struct {
 	seq int
 
 	pending map[int]dap.Message
+	sessionState SessionState
 }
 
 func NewDapServer() *DapServer {
