@@ -93,4 +93,56 @@ func (s *DapServer) StartDap() error  {
 }
 
 func (server *DapServer) readLoop(stdout io.Reader) {
+	reader := bufio.NewReader(stdout)
+
+	for {
+		msg, err := godap.ReadProtocolMessage(reader)
+		if err != nil {
+			log.Println(err)
+			return
+		}
+		server.mu.Lock()
+		server.seq += 1
+		server.mu.Unlock()
+
+		switch val := msg.(type) {
+		case godap.RequestMessage:
+			break
+		case *godap.InitializeResponse:
+			server.HandleGenericResponse(&val.Response)
+			if s, err := json.MarshalIndent(val.Body, "", " "); err == nil {
+				log.Printf("InitializeResponse(%2d->%2d): body: %v", val.Seq, val.RequestSeq, string(s))
+			}
+			break
+		case *godap.ConfigurationDoneResponse:
+			server.HandleGenericResponse(&val.Response)
+			if s, err := json.MarshalIndent(val, "", " "); err == nil {
+				log.Printf("ConfigurationDoneResponse(%2d->%2d): body: %v", val.Seq, val.RequestSeq, string(s))
+				server.sessionState.Configured = true
+			}
+			break
+		case *godap.InitializedEvent:
+			log.Printf("InitializedEvent(%2d): %v", val.Seq, val.Type)
+			server.sessionState.Initialized = true
+			break
+		case *godap.OutputEvent:
+			log.Printf("OutputEvent(%2d): category: %s, group: %s, output: %s", val.Seq, val.Body.Category, val.Body.Group, val.Body.Output)
+		case godap.EventMessage:
+			log.Printf("Unhandled event: %T", val)
+		case *godap.Response:
+			log.Printf("Unhandled response: %T", val)
+		}
+	}
+}
+
+func (s *DapServer) HandleGenericResponse(res *dap.Response) {
+	// responseSeq := res.GetSeq()
+	requestSeq := res.GetResponse().RequestSeq
+	// command := res.GetResponse().Command
+	log.Printf("Removing pending request %v as it now has a response", requestSeq)
+	s.mu.Lock()
+	if _, exists := s.pending[requestSeq]; exists {
+		delete(s.pending, requestSeq)
+	}
+	s.mu.Unlock()
 }
