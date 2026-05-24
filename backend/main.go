@@ -8,7 +8,6 @@ import (
 	"os/signal"
 	"syscall"
 	"time"
-	godap "github.com/google/go-dap"
 )
 
 func main() {
@@ -34,22 +33,8 @@ func main() {
 
 	log.Println("Websocket server starting on :8080")
 	cs.StartDap()
-	cs.SendWhenReady(func(seq int) godap.Message {
-		return NewInitializeRequest(seq)
-	}, func(s *SessionState) bool {
-		return true
-	})
-	cs.SendWhenReady(func(seq int) godap.Message {
-		return NewSetBreakpointsRequest(seq)
-	}, func(s *SessionState) bool {
-		return s.Initialized
-	})
-	cs.SendWhenReady(func(seq int) godap.Message {
-		return NewConfigurationDoneRequest(seq)
-	}, func(s *SessionState) bool {
-		return s.BreakpointsSet
-	})
-	// cs.Send(cs.CreateRequest(&NewLaunchRequest("somexe").Request))
+	//RunMock(cs)
+
 	if err := s.ListenAndServe(); err != http.ErrServerClosed {
 		log.Fatalf("HTTP server error: %v", err)
 	}
