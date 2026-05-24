@@ -87,3 +87,19 @@ func NewLaunchRequest(exe string, seq int) *dap.LaunchRequest {
 		Arguments: data,
 	}
 }
+
+func NewContinueRequest(seq int, threadId int) *dap.ContinueRequest {
+	return &dap.ContinueRequest{
+		Request: dap.Request{
+			ProtocolMessage: dap.ProtocolMessage {
+				Seq: seq,
+				Type: "request",
+			},
+			Command: "continue",
+		},
+		Arguments: dap.ContinueArguments {
+			ThreadId: threadId,
+			SingleThread: true,
+		},
+	}
+}
