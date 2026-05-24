@@ -43,7 +43,7 @@ func NewConfigurationDoneRequest(seq int) *dap.ConfigurationDoneRequest {
 	}
 }
 
-func NewSetBreakpointsRequest(seq int) *dap.SetBreakpointsRequest {
+func NewSetBreakpointsRequest(seq int, path string, line int) *dap.SetBreakpointsRequest {
 	return &dap.SetBreakpointsRequest{
 		Request: dap.Request {
 			ProtocolMessage: dap.ProtocolMessage {
@@ -54,8 +54,16 @@ func NewSetBreakpointsRequest(seq int) *dap.SetBreakpointsRequest {
 		},
 		Arguments: dap.SetBreakpointsArguments {
 			Source: dap.Source {
-				Name: "hi",
+				Name: path,
+				Path: path,
+				SourceReference: 0,
 			},
+			Breakpoints: []dap.SourceBreakpoint {
+				dap.SourceBreakpoint{
+					Line: line,
+				},
+			},
+			SourceModified: false,
 		},
 	}
 }
