@@ -106,6 +106,7 @@ func (s *DapServer) SendWhenReady(builder func(int) dap.Message, ready func(*Ses
 		s.mu.Lock()
 		s.pending[msg.GetSeq()] = msg
 		s.mu.Unlock()
+		s.seq += 1
 		if s_, err := json.MarshalIndent(msg, "", " "); err == nil {
 			log.Printf("New pending request: %s", s_)
 		}
@@ -141,12 +142,31 @@ func (server *DapServer) readLoop(stdout io.Reader) {
 				server.sessionState.Configured = true
 			}
 			break
+		case *godap.SetBreakpointsResponse:
+			server.HandleGenericResponse(&val.Response)
+			if s, err := json.MarshalIndent(val, "", " "); err == nil {
+				log.Printf("SetBreakpointsResponse(%2d->%2d): body: %v", val.Seq, val.RequestSeq, string(s))
+				server.sessionState.BreakpointsSet = true
+			}
+			break
 		case *godap.InitializedEvent:
 			log.Printf("InitializedEvent(%2d): %v", val.Seq, val.Type)
 			server.sessionState.Initialized = true
 			break
 		case *godap.OutputEvent:
 			log.Printf("OutputEvent(%2d): category: %s, group: %s, output: %s", val.Seq, val.Body.Category, val.Body.Group, val.Body.Output)
+		case *godap.ModuleEvent:
+			log.Printf("ModuleEvent(%2d): module: %v, reason: %s", val.Seq, val.Body.Module, val.Body.Reason)
+		case *godap.ProcessEvent:
+			log.Printf("ProcessEvent(%2d): name: %v, start_method: %s", val.Seq, val.Body.Name, val.Body.StartMethod)
+		case *godap.ThreadEvent:
+			log.Printf("ThreadEvent(%2d): reason: %v, thread_id: %d", val.Seq, val.Body.Reason, val.Body.ThreadId)
+		case *godap.StoppedEvent:
+			log.Printf("StoppedEvent(%2d): reason: %v, thread_id: %d", val.Seq, val.Body.Reason, val.Body.ThreadId)
+		case *godap.BreakpointEvent:
+			log.Printf("BreakpointEvent(%2d): reason: %v, file: %s, line: %d", val.Seq, val.Body.Reason, val.Body.Breakpoint.Source.Name, val.Body.Breakpoint.Line)
+
+
 		case godap.EventMessage:
 			log.Printf("Unhandled event: %T", val)
 		case *godap.Response:
